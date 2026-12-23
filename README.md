@@ -12,12 +12,10 @@ New apps are created from this template by `/app-setup`, the user-level skill in
 - Sign-in with email codes, a seeded test account, and one Playwright test of the flow through the web app.
 - CI: `verify` on every PR and on `main`; `e2e` against each web preview, once its API preview reports the same commit (a commit a newer push superseded is skipped); `cleanup` deletes a closed PR's Neon branch.
 - Production: a push with only docs changes since the last production deployment skips both production builds (each app's `vercel.json`).
-- The kit's agent files: `AGENTS.md`, the skills in `.agents/skills/`, `docs/agents/` and `.coderabbit.yaml`.
+- The kit's agent files: `AGENTS.md`, the skills in `.agents/skills/` and `docs/agents/`.
 
 ## Links
 
 - [`AGENTS.md`](AGENTS.md): how to work here. Read it first.
 - [`docs/internals/api.md`](docs/internals/api.md): the contracts, the proxy, auth and pairing.
 - [`docs/internals/effect-services.md`](docs/internals/effect-services.md): Effect, database and auth rules.
-
-PRs labelled `coderabbit` get a CodeRabbit review; `/build` adds the label to important, high-stakes or bigger PRs.

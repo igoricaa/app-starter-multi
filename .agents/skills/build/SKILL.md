@@ -120,9 +120,6 @@ You commit, in the worktree, with the Linear key in the message (`feat(account):
   - who built and reviewed it, e.g. "Built by Opus 5.5 high; reviewed by Sol high (2 findings, both fixed)";
   - follow-ups, e.g. a later removal the additive rule requires: as Linear issues, or a "Follow-ups" line when there's no tracker;
   - for high-stakes PRs, one review line, e.g. "Sol xhigh + Opus xhigh: 6 findings, 5 fixed, 1 dismissed (reason)".
-- **CodeRabbit:** add the `coderabbit` label when the PR has important or high-stakes work, or is medium or bigger (real code across several files or more than one area; generated files and lockfiles don't count).
-  - Triage its comments like any other finding.
-  - Ask for a re-review only when behaviour changed.
   - It's never required. If it hasn't reported by the time CI is green, the PR says so and you go on.
 - **CI green means:** verify, the Vercel build, and the preview e2e, all for the head SHA. Watch with `gh pr checks <n> --watch`. Then confirm e2e itself passed (it appears seconds after Vercel's success): `gh pr checks <n> --json name,bucket --jq '.[] | select(.name == "e2e") | .bucket'` must print `pass`.
 
