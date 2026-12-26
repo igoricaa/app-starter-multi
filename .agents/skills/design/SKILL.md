@@ -1,6 +1,6 @@
 ---
 name: design
-description: The design session in Paper (Opus 5.5 high). Three directions of the defining screen, then the component sheet that becomes the design system; or one screen in the existing system; or Mobbin references. Use only when the owner types /design.
+description: The design session in Paper (Opus high). Three directions of the defining screen, then the component sheet that becomes the design system; or one screen in the existing system; or Mobbin references. Use only when the owner types /design.
 disable-model-invocation: true
 ---
 
