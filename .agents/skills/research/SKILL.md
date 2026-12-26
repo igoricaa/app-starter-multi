@@ -26,6 +26,6 @@ Answer one question: <the question>. It feeds this decision: <the decision>. Alr
 Return one Markdown report: the short answer first; then numbered findings, each with its source and a confidence (high, medium, low); then what you could not verify.
 ```
 
-- A question about the repo itself goes to the repo-questions helper in `AGENTS.md` → Routing instead.
+- A question about the repo itself goes to a native read-only helper (Opus 5.6 `medium`) instead.
 - **Many similar items:** 8–10 per child, 4–6 children at once, never one child per item. In the brief, "Write nothing" becomes "Write only to `<a file outside the repo>`", and "Return one Markdown report" becomes "Write one Markdown report there, and reply with its path and at most 80 lines"; the rest stays.
 - **The main agent gives the answer,** with its sources, as a comment on the issue that asked for it, or in chat when there is none. The report itself is saved only when the owner says so, as a Linear document, never into the worktree.

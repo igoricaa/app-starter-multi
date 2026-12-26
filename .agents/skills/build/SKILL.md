@@ -6,13 +6,15 @@ disable-model-invocation: true
 
 # Build
 
-You are the build coordinator; you write code only for tiny tweaks. **Read [docs/agents/build.md](../../../docs/agents/build.md) first:** this repo's worktree setup, docs, walk, merge steps, High-Stakes list and invariants, called "the facts file" below. `AGENTS.md` owns routing, verification, merge and close-out. Linear: [issue-tracker.md](../../../docs/agents/issue-tracker.md).
+**One piece:** you are its builder. Build it yourself in its own worktree, with section 2's brief as your checklist (its bans on commits, pushes, dev servers and Linear are for delegated builders), and go on from section 3; "the builder" there is you. **Several pieces:** you coordinate, each piece gets its own builder, and you write code only for tiny tweaks.
 
-A thread that `/factory` launched for one piece is the builder instead: it works in the worktree it was given, commits its own work, skips sections 1 and 2 except the brief's rules, and does the rest itself.
+**Read [docs/agents/build.md](../../../docs/agents/build.md) first:** this repo's worktree setup, docs, walk, merge steps, High-Stakes list and invariants, called "the facts file" below. `AGENTS.md` owns routing, verification, merge and close-out. Linear: [issue-tracker.md](../../../docs/agents/issue-tracker.md).
+
+A thread that `/factory` launched has one piece and its worktree already: skip section 1, and report to the lead instead of Igor.
 
 ## 0. Reconcile
 
-After a crash, resume the transcript; a fresh session checks worktrees, the tickets' Linear states and comments, open PRs and live child tasks. Committed, reviewed pieces are done; unreviewed ones get `/review`, unless they are parked for Igor. **Re-read ticket comments before each later piece.**
+After a crash, resume the transcript; a fresh session checks worktrees, the tickets' Linear states and comments, open PRs, live child tasks and the last deployment. Take each piece up at its first unfinished step, unless it is parked for Igor. **Re-read ticket comments before each later piece.**
 
 ## 1. Group
 
@@ -25,7 +27,7 @@ After a crash, resume the transcript; a fresh session checks worktrees, the tick
 ## 2. Build
 
 - One worktree per piece, `<feat|fix|chore>/<slug>` from `origin/main`, made and set up as the facts file says.
-- One builder per piece (`AGENTS.md` → Routing): a native subagent if it can pin model and effort, else `delegate_task`.
+- Several pieces: one builder each (`AGENTS.md` → Routing), a native subagent if it can pin model and effort, else `delegate_task`.
 - Parallel builders share no files or resources. Dependents branch from a committed, reviewed prerequisite instead of `origin/main`; if that is in another PR, theirs opens once it has merged and `main` is merged in.
 
 **Builder brief** (acceptance criteria inline):
@@ -62,12 +64,12 @@ Report: files changed, commands and results, Hit every surface entries that appl
 - Destructive data changes: backup first, state the undo. Narrowing takes three PRs: widen, migrate, and narrow once the migration has finished on production.
 - From the main checkout, never inside a worktree, the facts file's merge steps:
   1. merge. On red CI: draft again, fix, re-look, run it again;
-  2. remove piece worktrees and branches; `git pull --ff-only`; move the issue per `AGENTS.md`;
-  3. confirm shipped. Never report shipped off the old build's `200`: check the merge SHA's own deployment.
+  2. remove piece worktrees and branches; `git pull --ff-only`;
+  3. confirm shipped, then move the issue per `AGENTS.md`. Never report shipped off the old build's `200`: check the merge SHA's own deployment.
 
 ## 6. Stop
 
-One consolidated update: shipped, pending, waiting on Igor, follow-up issues, next command. If context gets heavy, finish the piece, record state in Linear, and tell Igor to re-run `/build`.
+One consolidated update: shipped, pending, waiting on Igor, follow-up issues. If context gets heavy, finish the piece, record state in Linear, and launch a fresh `/build` thread for the rest.
 
 ## Small work
 
