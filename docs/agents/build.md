@@ -32,7 +32,7 @@ CI that never started because of GitHub billing: run what the required checks ru
 
 - a contract in `packages/contracts` that changes other than by adding: old mobile apps stay in use for months.
 
-Only Igor dismisses a Critical or High finding on a High-Stakes PR that names its concrete failing case (his rule, 23 December).
+Only Igor dismisses a Critical or High finding on a High-Stakes PR that names its concrete failing case, or the rule left without its only test (his rule, 23 December).
 
 ## Invariants
 

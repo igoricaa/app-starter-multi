@@ -26,7 +26,7 @@ After a crash, resume the transcript; a fresh session checks worktrees, the tick
 
 - One worktree per piece, `<feat|fix|chore>/<slug>` from `origin/main`, made and set up as the facts file says.
 - One builder per piece (`AGENTS.md` → Routing): a native subagent if it can pin model and effort, else `delegate_task`.
-- Parallel builders share no files or resources. Dependents branch from a committed, reviewed prerequisite; their PR opens once it has merged and `main` is merged in.
+- Parallel builders share no files or resources. Dependents branch from a committed, reviewed prerequisite instead of `origin/main`; if that is in another PR, theirs opens once it has merged and `main` is merged in.
 
 **Builder brief** (acceptance criteria inline):
 
