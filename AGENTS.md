@@ -147,7 +147,7 @@ When the next step needs nothing from Igor, start it yourself. If the Skill tool
 
 ### Routing
 
-- **Models, effort, accounts and reviewers:** Igor's rules file, "Who does what", loaded in every session. One addition: Sonnet 5.6 `medium` builds screens and views.
+- **Models, effort, accounts and reviewers:** Igor's rules file, "Who does what", loaded in every session. One addition: Sonnet 5.6 `medium` builds screens and views that aren't High-Stakes.
 - **Review tiers** (High-Stakes or Standard) and procedure: [review skill](.agents/skills/review/SKILL.md). High-Stakes work gets its own PR.
 - **Limits:** at most 10 Opus agents (6 at `high`) and 20 Codex agents at once. Never fan out per item. If T3 is unreachable, stop and say so; never swap a model silently.
 - **Read-only:** reviews, challenges and batched checks, whichever model runs them. Sol 6.2 writes code only when Igor asks. Gemini 4 Neon writes only the report file a `/research` brief names, and word-for-word copies in the tracker.

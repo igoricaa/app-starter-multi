@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 # Build
 
-**One piece:** you are its builder. Build it yourself in its own worktree by the brief's rules in section 2, commit, and go on from section 3; "the builder" there is you. **Several pieces:** you coordinate, each piece gets its own builder, and you write code only for tiny tweaks.
+**One piece:** you are its builder. Build it yourself in its own worktree, with section 2's brief as your checklist (its bans on commits, pushes, dev servers and Linear are for delegated builders), and go on from section 3; "the builder" there is you. **Several pieces:** you coordinate, each piece gets its own builder, and you write code only for tiny tweaks.
 
 **Read [docs/agents/build.md](../../../docs/agents/build.md) first:** this repo's worktree setup, docs, walk, merge steps, High-Stakes list and invariants, called "the facts file" below. `AGENTS.md` owns routing, verification, merge and close-out. Linear: [issue-tracker.md](../../../docs/agents/issue-tracker.md).
 
@@ -27,7 +27,7 @@ After a crash, resume the transcript; a fresh session checks worktrees, the tick
 ## 2. Build
 
 - One worktree per piece, `<feat|fix|chore>/<slug>` from `origin/main`, made and set up as the facts file says.
-- One builder per piece (`AGENTS.md` → Routing): a native subagent if it can pin model and effort, else `delegate_task`.
+- Several pieces: one builder each (`AGENTS.md` → Routing), a native subagent if it can pin model and effort, else `delegate_task`.
 - Parallel builders share no files or resources. Dependents branch from a committed, reviewed prerequisite instead of `origin/main`; if that is in another PR, theirs opens once it has merged and `main` is merged in.
 
 **Builder brief** (acceptance criteria inline):

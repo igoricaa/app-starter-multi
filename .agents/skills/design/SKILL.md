@@ -74,7 +74,7 @@ Write a **Design** section into the Linear spec:
 7. one reference screen;
 8. one contrast check. Every snap is listed once in the PR.
 
-End by naming the next command, usually `/to-tickets <spec>`. Each screen ticket names its frame.
+Once Igor has approved the design, go on with `/to-tickets <spec>`. Each screen ticket names its frame.
 
 ## Mobbin (only when the owner asks)
 

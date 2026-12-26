@@ -20,7 +20,7 @@ Specs and tickets live in Linear, in the workspace, team and project named in `A
   - how to prove it: the test seam, or "no test: UI only";
   - `Design:` the frame, when it has one.
 
-  Never models, efforts, tiers or review classes. Those come from the routing table in `AGENTS.md`.
+  Never models, efforts, tiers or review classes. Those come from Igor's rules file and the review skill.
 - **Read an issue:** `get_issue` plus `list_comments` (follow `cursor` while `hasNextPage`), when a skill says "fetch the relevant ticket". Add `includeRelations` when reading blockers.
 - **Publish:** `save_issue` creates the issue, when a skill says "publish to the issue tracker".
 - **States:**

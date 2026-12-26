@@ -20,7 +20,7 @@ Consequence decides, never size or a "UI" label: a one-line permission change is
 - a test that is the only proof of one of these;
 - anything on the facts file's list.
 
-Everything else is **Standard**, rule docs and skills included, unless the facts file says otherwise.
+Everything else is **Standard**. So are rule docs and skills, unless the diff removes or weakens a guard, or the facts file says otherwise.
 
 ## Steps
 
