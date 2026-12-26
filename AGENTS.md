@@ -139,7 +139,7 @@ The same in every repo. Igor works only in T3 Code. This section wins over any s
 
 ### Sessions
 
-When the next step needs nothing from Igor, start it yourself. If the Skill tool refuses a typed-only skill the work needs, read its `SKILL.md` and follow it.
+Once work has Igor's go, start every next step that needs nothing from him yourself. If the Skill tool refuses a typed-only skill the work needs, read its `SKILL.md` and follow it.
 
 - **Shape** (one session): `/grill-with-docs` (ADR only if hard to reverse, surprising and a real trade-off) → one screen Igor approves (approach, spec outline, risks, test seams, `Design:` Paper first or code) → `/to-spec` → spec challenge (blockers only, smallest fix) → `/to-tickets`, with `/design` before it when Paper comes first. The approved screen answers those skills' own questions; ask only what it leaves open. Commit the glossary, decisions and ADRs straight to `main`, then launch `/build` in a fresh thread. Igor can stop at any step.
 - **Build:** `/build`, a fresh thread per batch. A small, clear feature (one piece, no new data model, not High-Stakes) skips Shape: `/build <what>` writes one ticket (acceptance criteria, test seam) and builds it.

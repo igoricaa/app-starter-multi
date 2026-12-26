@@ -18,9 +18,9 @@ Consequence decides, never size or a "UI" label: a one-line permission change is
 - concurrency, locks and multi-write atomicity;
 - safety gates: CI workflows, merge and deploy scripts, lint and test configuration;
 - a test that is the only proof of one of these;
-- anything on the facts file's list.
+- anything Igor's rules file or the facts file calls High-Stakes.
 
-Everything else is **Standard**. So are rule docs and skills, unless the diff removes or weakens a guard, or the facts file says otherwise.
+Everything else is **Standard**, other rule docs and skills included.
 
 ## Steps
 
@@ -44,7 +44,7 @@ Output: findings ranked Critical / High / Medium, each with file:line and its fa
 4. **Fix small.** Choose the smallest fix that closes the finding everywhere it applies. Prefer removing unnecessary code over adding guards. Findings that share a cause get the cause removed. If all fixes together would add more than a third to the PR as first reviewed (generated files aside), and more than 100 lines, stop and give Igor the options.
 5. **Re-look** each round of fixes: the same reviewers, in fresh sessions, get the same brief for `<old head>..<new head>`, with its Check line replaced by `Check only that each fix closes its finding everywhere in <base>..<new head>, breaks nothing and adds nothing its finding does not need (name the code or test to delete); raise nothing else.`, plus the findings that round fixed. After the second re-look, a small fix you would recommend gets made, with one last re-look. Anything else still open, or a real choice (product behaviour, money, access, data, licence), goes to Igor: park the issue as `docs/agents/issue-tracker.md` says and tell him what is open, what you recommend, and whether the approach itself is the problem.
    - A later commit that is not a review fix: the step 2 brief on `<old head>..<new head>`.
-   - A later commit that turns the PR High-Stakes: the reviewer who has not seen it gets the step 2 brief on `<base>..<new head>`.
+   - A later commit that turns the PR High-Stakes: each required reviewer who has not reviewed it gets the step 2 brief on `<base>..<new head>`.
    - A merge of `main`: nothing when clean; with conflicts, review `git show --remerge-diff <merge>`.
 6. **Record** one line in the PR body once every reviewer has answered (BLOCKED is not an answer; only `AGENTS.md` can let you go on without one) and nothing is open. The first `@<sha>` is the last commit the review covers:
 
