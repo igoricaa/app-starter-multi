@@ -135,41 +135,26 @@ Read `docs/internals/api.md` for the contracts, the proxy, auth and pairing.
 
 ## Agents, sessions and routing
 
-Igor works only in T3 Code. This section owns models and wins over any skill. Never keep binding cross-model rules in Claude-only memory.
+The same in every repo. Igor works only in T3 Code. This section wins over any skill.
 
 ### Sessions
 
-Igor starts every session, except under `/factory`; each ends by naming the next command.
+When the next step needs nothing from Igor, start it yourself. If the Skill tool refuses a typed-only skill the work needs, read its `SKILL.md` and follow it.
 
-- **Shape** (one session): `/grill-with-docs` (ADR only if hard to reverse, surprising and a real trade-off) → one screen Igor approves (approach, spec outline, risks, test seams, `Design:` Paper first or code) → `/to-spec` into a Linear parent → spec challenge → `/to-tickets`, or `/design` when Paper comes first. Commit the glossary, decisions and ADRs straight to `main` before `/build`.
-- **Build:** `/build`, a fresh session per batch. A small, clear feature (one piece, no new data model, not High-Stakes) skips Shape: `/build <what>` writes one ticket (acceptance criteria, test seam) and builds it.
-- **Tiny tweaks** (copy, spacing, a label): straight to `main`, no PR, no review.
+- **Shape** (one session): `/grill-with-docs` (ADR only if hard to reverse, surprising and a real trade-off) → one screen Igor approves (approach, spec outline, risks, test seams, `Design:` Paper first or code) → `/to-spec` → spec challenge (blockers only, smallest fix) → `/to-tickets`, with `/design` before it when Paper comes first. The approved screen answers those skills' own questions; ask only what it leaves open. Commit the glossary, decisions and ADRs straight to `main`, then launch `/build` in a fresh thread. Igor can stop at any step.
+- **Build:** `/build`, a fresh thread per batch. A small, clear feature (one piece, no new data model, not High-Stakes) skips Shape: `/build <what>` writes one ticket (acceptance criteria, test seam) and builds it.
+- **Tiny tweaks** (copy, spacing, a label; nothing High-Stakes): straight to `main`, no PR, no review.
 
 ### Routing
 
-Every dispatch pins model and effort. `high` is the top effort; only the spec or plan challenge runs at `xhigh`. At most 10 Opus agents (6 at `high`) and 20 Codex agents at once. If T3 is unreachable, stop and say so; never swap a model silently.
-
-| Work | Model | Effort |
-| --- | --- | --- |
-| Discovery and spec | Igor's pick: Opus 5.6 or Astra 6.3 | `high` |
-| Spec or plan challenge (blockers only, smallest fix) | The other one: Astra 6.3 when Opus wrote it, Opus 5.6 when Astra wrote it. A small feature that skips Shape has no spec to challenge | `xhigh` |
-| `/build` coordinator | Igor's pick, per thread | `high` |
-| Backend or mixed builder (mostly screens: screens builder) | Opus 5.6 | `medium`; `high` on High-Stakes |
-| Design session, UI foundation | Opus 5.6 | `high` |
-| Screens and views | Sonnet 5.6 | `medium` |
-| **Review, bigger or High-Stakes PR:** once, on the finished PR; on High-Stakes also every re-look and later commit | Opus 5.6 + Astra 6.3, in fresh sessions | `high` |
-| **Review, small PR** (one piece, no new data model, not High-Stakes), and every other re-look or later commit | Opus 5.6 + Gemini 4 Neon, in fresh sessions | `high` |
-| UI browser walk (`e2e mcp`), computer use | Sol 6.2 | `medium` |
-| Research (`.agents/skills/research`) | Gemini 4 Neon; Sol 6.2 `medium` if it is unreachable or its web search fails | `high` |
-| Hard debugging | Astra 6.3 (`/diagnosing-bugs`), then Opus 5.6 to fix | `high` |
-| Repo questions | native read-only helper (Opus 5.6) | `medium` |
-
+- **Models, effort, accounts and reviewers:** Igor's rules file, "Who does what", loaded in every session. One addition: Sonnet 5.6 `medium` builds screens and views.
 - **Review tiers** (High-Stakes or Standard) and procedure: [review skill](.agents/skills/review/SKILL.md). High-Stakes work gets its own PR.
-- **Delegates:** Sol 6.2 runs only via T3 `delegate_task` (`serviceTier: "default"`) and writes code only when Igor asks. Reviews, challenges and batched checks are read-only, whichever model runs them. Astra 6.3 runs via `delegate_task` (`reasoningEffort`). Gemini 4 Neon runs via `delegate_task` (`antigravity_gemini`, `thought_level: "high"`) for reviews, research and batched checks. Never fan out per item. If Neon is unreachable for a batched check, note it in the PR or Linear issue and continue. Its only writes are word-for-word Linear copying under [issue-tracker.md](docs/agents/issue-tracker.md#access) and the report file a `/research` brief names. Fable 5.2 joins only when Igor names it. Astra 6.3 joins for the roles named in this section and the Linear exceptions, or when Igor names it.
+- **Limits:** at most 10 Opus agents (6 at `high`) and 20 Codex agents at once. Never fan out per item. If T3 is unreachable, stop and say so; never swap a model silently.
+- **Read-only:** reviews, challenges and batched checks, whichever model runs them. Sol 6.2 writes code only when Igor asks. Gemini 4 Neon writes only the report file a `/research` brief names, and word-for-word copies in the tracker.
 - **T3 tasks:** each retry gets a new `clientRequestId`. Only `status: completed` + `workState: result_available` is a result. To replace a task, `task_cancel` it and wait for it to stop. Omit `runtimeMode` on `delegate_task`; `approval-required` is not read-only, it waits for Igor's click per command.
-- **Web reads:** `firecrawl-local` MCP (`firecrawl_local` in Codex) for known URLs; refusals can look like 404s. Hosted Firecrawl for search, clicks, logins and refusals.
-- **Blockers:** don't stall: pick the best option, have Astra 6.3 `high` challenge it, record it in Linear, continue. Shared databases, migrations, merges that need his word, manual deploys, spend and irreversible steps stay Igor's.
-- **Skills:** reproduce bugs first with `diagnosing-bugs`. If the Skill tool cannot run a skill, ask Igor to invoke it; under `/factory`, read its `SKILL.md` and follow it.
+- **Web reads:** a refusal can look like a 404. Then use hosted Firecrawl, also for clicks and logins.
+- **Blockers:** don't stall. A choice that can be undone: make it and log it in the ticket or PR. Shared databases, migrations, merges that need his word, manual deploys, spend and irreversible steps stay Igor's.
+- **Bugs:** reproduce first, with `diagnosing-bugs`.
 
 <!-- app-kit:end -->
 
