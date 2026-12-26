@@ -3,6 +3,7 @@
 How to judge a screen: for `/design`, the UI foundation, screen builders and the UI review. Kit-owned, the same in every app.
 
 **What wins, in order:**
+
 1. The spec: behaviour, data, permissions, and anything the user typed.
 2. The owner's notes and the app's system: tokens, `components/ui`, the patterns, `docs/internals/web-ui.md`, and the frame.
 3. This file, where those say nothing. In `/design directions`, the owner's notes override it outright.
