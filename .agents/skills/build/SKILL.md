@@ -12,7 +12,7 @@ A thread that `/factory` launched for one piece is the builder instead: it works
 
 ## 0. Reconcile
 
-After a crash, resume the transcript; a fresh session checks worktrees, the tickets' Linear states and comments, open PRs and live child tasks. Committed, reviewed pieces are done; unreviewed ones get `/review`. **Re-read ticket comments before each later piece.**
+After a crash, resume the transcript; a fresh session checks worktrees, the tickets' Linear states and comments, open PRs and live child tasks. Committed, reviewed pieces are done; unreviewed ones get `/review`, unless they are parked for Igor. **Re-read ticket comments before each later piece.**
 
 ## 1. Group
 
@@ -26,7 +26,7 @@ After a crash, resume the transcript; a fresh session checks worktrees, the tick
 
 - One worktree per piece, `<feat|fix|chore>/<slug>` from `origin/main`, made and set up as the facts file says.
 - One builder per piece (`AGENTS.md` → Routing): a native subagent if it can pin model and effort, else `delegate_task`.
-- Parallel builders share no files or resources. Dependents branch from a committed, reviewed prerequisite.
+- Parallel builders share no files or resources. Dependents branch from a committed, reviewed prerequisite; their PR opens once it has merged and `main` is merged in.
 
 **Builder brief** (acceptance criteria inline):
 
@@ -44,7 +44,7 @@ Report: files changed, commands and results, Hit every surface entries that appl
 
 1. Commit in the worktree with the Linear key (`feat(area): … (KEY-12)`).
 2. A multi-piece PR merges its pieces' branches, runs typecheck and seam tests, and commits integration fixes.
-3. Push, open a draft PR with its surfaces filled in from the builder's report, `link_pull_request`, run `/review` (a multi-piece PR on the combined diff).
+3. `git push -u origin HEAD`, open a draft PR with its surfaces filled in from the builder's report, `link_pull_request`, run `/review` (a multi-piece PR on the combined diff).
 4. Fixes go back to the builder with the review skill's Fix small rule; commit each round as a new commit for the re-look.
 
 ## 4. Walk
@@ -59,7 +59,7 @@ Report: files changed, commands and results, Hit every surface entries that appl
 ## 5. Merge (this deploys production)
 
 - You merge, except where `AGENTS.md` → Pull requests keeps the PR for Igor or his word. For user-visible changes, the PR body has the screenshots and what to check.
-- Destructive data changes: backup first, state the undo. Narrowing takes three PRs: widen, migrate, narrow.
+- Destructive data changes: backup first, state the undo. Narrowing takes three PRs: widen, migrate, and narrow once the migration has finished on production.
 - From the main checkout, never inside a worktree, the facts file's merge steps:
   1. merge. On red CI: draft again, fix, re-look, run it again;
   2. remove piece worktrees and branches; `git pull --ff-only`; move the issue per `AGENTS.md`;
