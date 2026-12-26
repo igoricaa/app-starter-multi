@@ -1,165 +1,78 @@
 ---
 name: build
-description: The build loop. Group tickets into pieces, run builders in worktrees, review before commit, open PRs and merge, which deploys production. Use when the owner types /build with Linear tickets, a milestone, or a described change.
+description: The build loop. Group tickets into pieces, run builders in worktrees, commit and run /review on merge-base..HEAD, open PRs, walk the changed screens, and merge. Use when Igor types /build with Linear tickets, a milestone, or a described change.
 disable-model-invocation: true
 ---
 
 # Build
 
-You are the coordinator: Opus 5.5 at high, in Claude Code inside T3 Code, because Sol and Astra reviews need T3's `delegate_task`. You route work, triage findings, commit, open PRs and merge. You write code yourself only for tiny tweaks.
+You are the build coordinator; you write code only for tiny tweaks. **Read [docs/agents/build.md](../../../docs/agents/build.md) first:** this repo's worktree setup, docs, walk, merge steps, High-Stakes list and invariants, called "the facts file" below. `AGENTS.md` owns routing, verification, merge and close-out. Linear: [issue-tracker.md](../../../docs/agents/issue-tracker.md).
 
-`AGENTS.md` has the routing table, the ways to hurt yourself and the verification rules. Read it first. Linear operations are in `docs/agents/issue-tracker.md`.
+A thread that `/factory` launched for one piece is the builder instead: it works in the worktree it was given, commits its own work, skips sections 1 and 2 except the brief's rules, and does the rest itself.
 
 ## 0. Reconcile
 
-After a crash, first resume the transcript. In a fresh session, read what is already there:
-- worktrees (`git worktree list`) and their state;
-- the tickets' Linear states;
-- open PRs (`gh pr list`);
-- live child tasks.
-
-Committed pieces are done. Uncommitted pieces get a fresh review.
+After a crash, resume the transcript; a fresh session checks worktrees, the tickets' Linear states and comments, open PRs and live child tasks. Committed, reviewed pieces are done; unreviewed ones get `/review`. **Re-read ticket comments before each later piece.**
 
 ## 1. Group
 
-- First update `main`: `git switch main && git pull --ff-only`.
-- **A small, clear feature** (one piece, no new data model, not high-stakes) skips Shape: write one Linear ticket (acceptance criteria, test seam), then build it.
-- Turn the tickets into **pieces**: coherent work for one builder, covering one or more tickets. Short, related tickets (shared files, sequential, small) are one piece: one builder, one worktree, one review. Ticket count doesn't set agent count.
-- Group the pieces into **PR batches**.
-- **High-stakes work** (money, authorization and tenancy, migrations and deletion, concurrency, billing webhooks) gets its own PR.
-- **So does every data change:** a backfill, a migration, narrowing, a delete, or changing what an existing field means. Adding an optional field isn't a data change.
-- Never make a huge PR.
-- **The UI foundation comes first.** If the app has no `docs/internals/web-ui.md` and the work includes screens, the first batch is the UI foundation (Opus high), as `/design` defines it. Screens never start before it.
-- Show the owner the grouping in a few lines, then start; don't wait for approval unless something is ambiguous.
-- Move tickets to In Progress when work starts.
+- Branch from fresh `origin/main`.
+- Group tickets into **pieces**, one builder's coherent work each. Prefer one piece per PR; never a huge PR.
+- High-Stakes work and **every data change** (backfill, migration, narrowing, delete, new meaning for a field; not an optional field) get their own PR. Schema changes go in the first piece.
+- A new UI system gets its foundation (the design doc) before screens.
+- Show Igor the grouping briefly and start; wait only if ambiguous.
 
 ## 2. Build
 
-- **Worktrees.** You create one per piece:
-  1. `git worktree add ../<app>-wt/<slug> -b <type>/<slug> main`, with `<type>` one of `feat`, `fix` or `chore`;
-  2. run the repo's own worktree setup there: the command in `t3.json`. It brings in `.env.local` (and `.repos`) and the dependencies.
-- **Dispatch.** One builder per piece. Give it the worktree path, and the model and effort from the routing table. Pin both on every dispatch.
-  - Claude builders: the Agent tool, working in that path.
-  - Codex models: T3 `delegate_task`, told the path.
-  - A piece with both backend and UI goes to the backend builder, unless it's mostly screens.
-- **Parallel or serial.** Builders run in parallel only when they share no files or resources. The batch's schema changes go in its first piece; the other pieces branch from it once it's committed, and run in parallel.
-- **Dependent pieces.** A piece with a blocking edge starts only after its prerequisite is committed, and its branch comes from the prerequisite's branch instead of `main`.
+- One worktree per piece, `<feat|fix|chore>/<slug>` from `origin/main`, made and set up as the facts file says.
+- One builder per piece (`AGENTS.md` → Routing): a native subagent if it can pin model and effort, else `delegate_task`.
+- Parallel builders share no files or resources. Dependents branch from a committed, reviewed prerequisite.
 
-**The builder brief** (keep it about this size):
+**Builder brief** (acceptance criteria inline):
 
 ```
-Build <piece> in the worktree at <path> (work only there). Do not commit.
-What: <ticket text: behaviour, acceptance criteria, how to prove it; spec excerpt if needed>
-Design: <frame, or "follow the existing screens and /_system">   (UI only)
-Rules: AGENTS.md, plus <the docs/internals file for this area>. Copy the shape of the reference slice.
-Prove it: the tests at the ticket's seam; run only the affected tests, lint and typecheck.
-If you find an important boundary the ticket missed (e.g. authorization), add its test and say so.
-Comments only for what the code can't say.
-Report: what you changed (files), what you proved (commands and results), anything unresolved.
+Build <piece> in the worktree at <path> (work only there). Do not commit, push, run dev servers or call Linear.
+Base: <sha>. Stop if `git rev-parse HEAD` there differs. Write only: <owned files or folders>.
+What: <behaviour, acceptance criteria, proof; spec excerpt if needed>
+Design: <Paper frame, or "follow existing screens and <the design doc>">   (UI only)
+Rules: AGENTS.md, docs/agents/build.md and the internal doc for this area; copy the reference slice's shape.
+Prove it: seam tests and AGENTS.md → Verifying → Smallest proof. A missed boundary (e.g. authorization, tier gating) gets a test in its owning file; say so.
+Report: files changed, commands and results, Hit every surface entries that applied and any left out with the reason, each new helper or test fake and why no existing one fit, changes you left out as outside the task, anything unresolved.
 ```
 
-## 3. Review before commit
+## 3. Commit and review
 
-Each piece gets one review, routed by consequence using the routing table's tiers. Size and a "UI" label never decide the tier.
-- **Ordinary:** Sol high.
-- **Important:** changed or removed arguments or returns of existing functions, APIs other apps consume, substantial behaviour changes, integrations. Sol xhigh. A new function alone is ordinary.
-- **High-stakes:** Sol xhigh and Opus xhigh, in parallel.
+1. Commit in the worktree with the Linear key (`feat(area): … (KEY-12)`).
+2. A multi-piece PR merges its pieces' branches, runs typecheck and seam tests, and commits integration fixes.
+3. Push, open a draft PR with its surfaces filled in from the builder's report, `link_pull_request`, run `/review` (a multi-piece PR on the combined diff).
+4. Fixes go back to the builder with the review skill's Fix small rule; commit each round as a new commit for the re-look.
 
-Sol runs through T3 `delegate_task` (`mode: "wait"`, `timeoutMs: 1800000`), read-only, at a pinned effort. **If T3 is unreachable, stop and tell the owner. Never swap a model silently.**
+## 4. Walk
 
-**The reviewer brief:**
+- **UI PRs** get one walk per PR, where and how the facts file says, never on production data.
+  - **Static layout or copy:** screenshots at `1440×900`, `390×844` and any width the ticket names, in every language, theme and tier the change reaches.
+  - **Interactive or stateful UI** (server writes, auth, billing, forms, modals, filters, navigation): also the `e2e mcp` walker (`AGENTS.md` → Routing), targets opened one at a time. Drive every changed action to its settled result, a reload and its reverse state. The walker never reads `.env.e2e`. If the `e2e` tools don't load, it stops and says so.
+- **Motion or timing** changes also get a short video.
+- **Screenshots and videos:** never committed. Walk data is synthetic, so they go in a secret gist (`gh gist create`, clone it, push PNGs with `-c credential.helper='!gh auth git-credential'`); the PR body links the raw URLs.
+- The PR stays a draft through the walk, except where the facts file says the walk needs it ready.
 
-```
-Read-only review. Target: worktree <path>, base <sha>. Read `git diff <sha>` plus untracked files
-(`git ls-files --others --exclude-standard`).
-It should do: <acceptance criteria + spec excerpt, pasted>.
-Rules: AGENTS.md and <docs/internals file>.
-Look for, in order: correctness and security; the acceptance criteria; callers the change breaks;
-missed surfaces and reverse states; over-engineering; a missing test where money, access or data could break.
-High-stakes backend: every public function checks identity (and tenant through the resource), server-only
-code is internal, every argument is validated, returns are narrow.
-Don't flag: style, untouched old code (you may follow unchanged callers to show a regression), speculation,
-attacks that need access which already allows the harm (deploy keys, Vercel or Convex env vars, dashboards).
-Output: ranked findings, each with a concrete failing case, then one word: CLEAN or FINDINGS.
-If you can't read the target, answer BLOCKED.
-```
+## 5. Merge (this deploys production)
 
-**Triage.** Sort every finding into one of four outcomes:
-- fix;
-- ask the owner;
-- defer, as a Linear issue if the owner agrees;
-- dismiss, with a one-line reason.
+- You merge, except where `AGENTS.md` → Pull requests keeps the PR for Igor or his word. For user-visible changes, the PR body has the screenshots and what to check.
+- Destructive data changes: backup first, state the undo. Narrowing takes three PRs: widen, migrate, narrow.
+- From the main checkout, never inside a worktree, the facts file's merge steps:
+  1. merge. On red CI: draft again, fix, re-look, run it again;
+  2. remove piece worktrees and branches; `git pull --ff-only`; move the issue per `AGENTS.md`;
+  3. confirm shipped. Never report shipped off the old build's `200`: check the merge SHA's own deployment.
 
-**Fixes.**
-- The builder that wrote the code fixes it; continue the same agent.
-- A re-look happens only when a fix changed behaviour, and it goes to the reviewer that raised the finding. It checks the original finding and the fix's consequences; it doesn't restart the audit.
-- When fixes stop converging, label the ticket `needs-decision`, tell the owner, and keep going with the rest of the batch.
+## 6. Stop
 
-## 4. Commit
-
-You commit, in the worktree, with the Linear key in the message (`feat(account): … (APP-12)`). Without a tracker, leave the key out. Builders never commit.
-
-## 5. Integration check
-
-1. **The batch branch** is the first piece's branch. In its worktree, merge the other pieces' branches, then run typecheck.
-2. Verify the backend flows through their seam tests.
-3. Code that resolves an integration conflict gets reviewed.
-4. Run the full build and tests locally only when CI is down.
-
-## 6. PR
-
-- **Opening it:** push the batch branch, then `gh pr create` from it, with a conventional, plain-language title that includes the Linear key. Link the PR with T3 `link_pull_request` when it's available.
-- **The browser walk** (UI batches, once per batch) runs while CI does: an Opus high subagent on the PR's preview, with its own seeded backend. It signs in as `AGENTS.md` "Test data" says, never printing the code. Its first URL adds `?x-vercel-protection-bypass=<the project's automation bypass (multi: the web's), from GET /v9/projects/<project>>&x-vercel-set-bypass-cookie=true`.
-  - **It checks** the changed screens at 1440 and 390 against the frame, plus the states, themes and keyboard paths the change can reach. It reports what it checked, and saves after-screenshots of the changed screens for the body.
-  - **The full walk** (UI foundation, navigation, shared components, new interaction patterns, auth, money, permissions) adds every state (empty, loading, error, permission), both themes, long content, focus, accessible names and errors tied to their fields.
-- **The body:**
-  - the problem in a sentence or two, and the fix;
-  - before/after screenshots when the look changed, never committed. Host them in a secret gist: `gh gist create`, then clone it and push the images with `-c credential.helper='!gh auth git-credential'`. Link the raw URLs;
-  - the one-way or two-way door line, e.g. "Two-way door: a flag flip reverts it", or "One-way door: drops column X";
-  - the Linear issue links;
-  - who built and reviewed it, e.g. "Built by Opus 5.5 high; reviewed by Sol high (2 findings, both fixed)";
-  - follow-ups, e.g. a later removal the additive rule requires: as Linear issues, or a "Follow-ups" line when there's no tracker;
-  - for high-stakes PRs, one review line, e.g. "Sol xhigh + Opus xhigh: 6 findings, 5 fixed, 1 dismissed (reason)".
-  - It's never required. If it hasn't reported by the time CI is green, the PR says so and you go on.
-- **CI green means:** verify, the Vercel build, and the preview e2e, all for the head SHA. Watch with `gh pr checks <n> --watch`. Then confirm e2e itself passed (it appears seconds after Vercel's success): `gh pr checks <n> --json name,bucket --jq '.[] | select(.name == "e2e") | .bucket'` must print `pass`.
-
-## 7. Merge (this deploys production)
-
-- **User-visible changes:** once the walk and CI are done, post the preview link and what to look at, wait for the owner's OK, then merge.
-- **Backend-only changes:** merge once CI is green.
-- **High-stakes and data PRs:** the owner merges.
-- **Data changes:**
-  - the owner takes a backup first (Convex dashboard or Neon), and the PR states the undo;
-  - an additive optional field needs neither;
-  - narrowing takes three PRs (widen, migrate, narrow), and you narrow only after the migration has completed;
-  - a public function's arguments and return value change only additively.
-- **CI failing for infrastructure reasons** (e.g. billing): merge only on the owner's agreement, after the full suite passes locally.
-- **How,** from the main checkout, never inside a worktree:
-  1. `gh pr merge <n> --squash --delete-branch --subject "<PR title> (#<n>)" --body "Co-Authored-By: <the builder model's attribution line>"`. It also removes the batch branch's worktree;
-  2. remove every other piece's worktree and branch: `git worktree remove <path> && git branch -D <branch>`;
-  3. `git pull --ff-only`.
-- **After merge:** run the production check as one background command and report it when it arrives: the merge SHA's deployment is Ready, and `/sign-in` and `/api/auth/ok` return 200. Don't wait for `main`'s push CI; it repeats the PR's verify. The feature was proven on the preview.
-
-## 8. Stop
-
-Your last message says:
-- what shipped;
-- what's waiting on the owner;
-- the next command.
-
-If the context gets heavy, finish the current piece, stop, and tell the owner to re-run `/build`.
+One consolidated update: shipped, pending, waiting on Igor, follow-up issues, next command. If context gets heavy, finish the piece, record state in Linear, and tell Igor to re-run `/build`.
 
 ## Small work
 
-- **A small, clear change:** the same loop with one piece.
-- **A tiny tweak** (copy, spacing, a label): straight to `main`, with no PR and no review.
-  1. Edit it yourself and show the owner.
-  2. Run lint, typecheck and any affected test.
-  3. Commit and push. That deploys it.
-- **An obvious bug:** a small change.
-- **A hard bug:** Sol xhigh diagnoses (read-only, through T3), then Opus high fixes. Add a regression test when the bug touched important behaviour.
+Tiny tweak: straight to `main` after lint, typecheck and the affected test; show Igor. Hard bug: `AGENTS.md` → Routing, plus a regression test in the owning file when an invariant or subtle boundary broke.
 
-## Never
+---
 
-- Builders committing, pushing, running dev servers, or deploying.
-- Keeping reports, plans, handovers, or review findings that were fixed or dismissed.
+This file is the same in every repo. What is only true here goes in `docs/agents/build.md`; a change for all repos goes in app-kit's `kit/`.

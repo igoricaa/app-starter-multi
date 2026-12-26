@@ -4,11 +4,16 @@ Specs and tickets live in Linear, in the workspace, team and project named in `A
 
 **If `AGENTS.md` still says `TEAM_KEY`,** ask the owner which Linear workspace (MCP server) and team before the first Linear write. Then create the project and the labels below, fill the placeholders, and commit straight to `main`.
 
+## Access
+
+- Only the coordinator (the session the owner talks to) calls Linear; children never do. Two exceptions, and that writer reads its writes back: bulk upkeep (many issues created, split, rewritten or archived) goes to Astra 6.3 `medium`, a word-for-word copy to Gemini 4 Neon `medium`.
+- If the tools are missing or unauthenticated, say which write is pending; never skip it silently.
+
 ## Conventions
 
 - **A spec** is a parent issue. `/to-spec` writes it.
 - **A ticket** is a sub-issue of its spec (`parentId`). `/to-tickets` writes tickets in dependency order, so blocking links can name real identifiers.
-- **Blocking:** use Linear's native `blockedBy` relation. A ticket is unblocked when every blocker is Done. Within a `/build` batch, a reviewed and committed prerequisite unblocks a dependent piece's execution; Done still means merged.
+- **Blocking:** use Linear's native `blockedBy` relation. A ticket is unblocked when every blocker is Done. Within a `/build` batch, a dependent piece may start earlier, as `/build` says; Done still means merged.
 - **What a ticket holds:**
   - what to build, as end-to-end behaviour;
   - acceptance criteria;
@@ -22,15 +27,15 @@ Specs and tickets live in Linear, in the workspace, team and project named in `A
   - Todo;
   - In Progress, when a builder starts;
   - In Review, when the PR opens;
-  - Done, when the PR merges.
+  - Done, when the PR merges and its acceptance is met. Anything still waiting on the owner (a deploy step, a data operation) becomes a sub-issue assigned to them, and the issue stays open.
 
   The Linear GitHub integration moves states when the branch or PR title has the issue key.
 - **Labels:**
-  - `ready-for-agent` on tickets `/to-tickets` creates;
-  - `needs-decision` when fixes stop converging, or a product question blocks the ticket;
-  - `wayfinder:*` as below.
+  - `needs-decision` when a review stops for the owner, or a product question blocks the ticket; remove it once the owner has answered;
+  - `wayfinder:*` as below, created the first time `/wayfinder` needs them.
 
-  Don't invent other labels.
+  No triage labels: `/to-spec` and `/to-tickets` don't apply `ready-for-agent` or any other. Don't invent other labels.
+- **A parent is done** when its own acceptance criteria are verified, not merely because its sub-issues are Done.
 - **Deferred defects and accepted risks** become issues only on the owner's yes.
 - **No status comments.** Comment only with something a later reader needs: a decision, a blocker, a research answer.
 
@@ -45,7 +50,7 @@ Used by `/wayfinder`.
 - **Claim:** assign the ticket to me. This is the session's first write.
 - **Resolve:** comment the answer, move the ticket to Done, then append a gist and link to the map's Decisions so far.
 
-**Research override.** There is no `research` skill here.
-- A research ticket is answered by a Sol medium subagent, through T3 `delegate_task`, using the web and the repo.
-- Its answer becomes the ticket's closing comment: no branch, no file.
+**Research tickets.** Where this differs from the skill's own steps, this wins.
+- The session runs `/research` for each ticket itself, not through a subagent that calls it.
+- The answer becomes the ticket's closing comment: no branch, no file.
 - Research is saved in the repo only when the owner says so.

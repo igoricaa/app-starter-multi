@@ -62,8 +62,18 @@ The most common defect is a change that works on the path you tested and is miss
 ## Pull requests
 
 - Conventional commit titles in plain language, with the Linear key: `feat(account): edit display name (APP-12)`.
-- The body follows `/build`.
-- Merging deploys production. CI green means verify, the Vercel build and the preview e2e for the head SHA; confirm e2e itself passed (`gh pr checks <n> --json name,bucket --jq '.[] | select(.name == "e2e") | .bucket'` prints `pass`).
+- The body follows [docs/agents/build.md](docs/agents/build.md).
+- **Every PR runs `/review`** ([review skill](.agents/skills/review/SKILL.md)). Every later commit except a clean merge of `main` gets a re-look.
+- **You merge your own PRs.** Do not ask. Once every reviewer has answered, nothing is open on the latest commit, the walk passed (UI) and CI is green, merge as [docs/agents/build.md](docs/agents/build.md) says. Merging deploys production.
+- **Igor's word first**, for that exact PR, when it:
+  - moves, rewrites or deletes stored data (he takes the backup);
+  - changes what people pay, or how billing or sign-in works, or spends money;
+  - changes who can see or do something, unless the ticket he approved states that rule and a test proves it;
+  - shows users something new for the first time (not code that ships switched off, not a design he picked);
+  - sends people outside something it does not send today;
+  - weakens a safety gate, a rule in this file or the only test of a rule;
+  - can't be undone within an hour, or he asked to see it first.
+- For those, ask once per batch, naming each PR, with your pick. Take other work meanwhile.
 
 ## Documentation
 
@@ -122,43 +132,45 @@ Read `docs/internals/api.md` for the contracts, the proxy, auth and pairing.
 - **Comments** describe how a thing is used, mostly on functions. Never narrate lines. A lint or type suppression carries its reason.
 
 <!-- app-kit:start (kit-owned; refresh replaces this block) -->
-## Sessions
 
-Igor starts every session, and each one ends by naming the next command.
-- **Setup:** `/app-setup`.
-- **Shape,** one unbroken session:
-  1. `/grill-with-docs`. Terms go in `GLOSSARY.md`; an ADR only when a decision is hard to reverse, surprising and a real trade-off.
-  2. **One screen for Igor to approve:** the technical approach and the spec outline (data model sketch, key libraries, departures from the kit's defaults, scope in and out, main flows, key decisions, risky parts, test seams), and a `Design:` line: Paper first, or straight to code.
-  3. `/to-spec`, written into a Linear parent issue. Its seam check is answered "as outlined".
-  4. **The spec challenge,** by stakes (see Routing). Its findings update the spec.
-  5. A one-screen overview: what the challenge changed, and any questions.
-  6. **Paper first:** stop here. Igor runs `/design`, then `/to-tickets <spec>`, because screen tickets name their frames.
-  7. `/to-tickets`.
-  8. Before `/build`, commit `GLOSSARY.md`, ADRs and `docs/decisions.md` straight to `main` (docs only), so builders' worktrees see them.
-- **Build:** `/build`, a fresh session per batch. Merging deploys production.
-- **A small, clear feature** (one piece, no new data model, not high-stakes) skips Shape: `/build <what>`. The coordinator writes one Linear ticket (acceptance criteria, test seam) and builds it. Everything else goes through Shape and both its approval rounds (the outline, then the spec and tickets).
-- **Tiny tweaks** (copy, spacing, a label) go straight to `main`, with no PR and no review.
+## Agents, sessions and routing
 
-## Routing
+Igor works only in T3 Code. This section owns models and wins over any skill. Never keep binding cross-model rules in Claude-only memory.
 
-Every dispatch pins its model and effort. Never Haiku. At most 6 Opus agents at high or xhigh at once, and 10 agents in total, nested included. Codex models (Sol, Astra) run through T3 `delegate_task`. If T3 is unreachable, stop and say so; never swap a model silently.
+### Sessions
+
+Igor starts every session, except under `/factory`; each ends by naming the next command.
+
+- **Shape** (one session): `/grill-with-docs` (ADR only if hard to reverse, surprising and a real trade-off) → one screen Igor approves (approach, spec outline, risks, test seams, `Design:` Paper first or code) → `/to-spec` into a Linear parent → spec challenge → `/to-tickets`, or `/design` when Paper comes first. Commit the glossary, decisions and ADRs straight to `main` before `/build`.
+- **Build:** `/build`, a fresh session per batch. A small, clear feature (one piece, no new data model, not High-Stakes) skips Shape: `/build <what>` writes one ticket (acceptance criteria, test seam) and builds it.
+- **Tiny tweaks** (copy, spacing, a label): straight to `main`, no PR, no review.
+
+### Routing
+
+Every dispatch pins model and effort. `high` is the top effort; only the spec or plan challenge runs at `xhigh`. At most 10 Opus agents (6 at `high`) and 20 Codex agents at once. If T3 is unreachable, stop and say so; never swap a model silently.
 
 | Work | Model | Effort |
-|---|---|---|
-| Discovery and spec session | Opus 5.5 | xhigh |
-| Spec challenge: new app or high-stakes / other specs / small features | Astra + Opus 5.5 / Astra / none | xhigh |
-| Build coordinator (`/build`) | Opus 5.5 | high |
-| Backend builder (and pieces with both backend and UI) | Opus 5.5 | medium; high for really complex work |
-| Design session (`/design`), UI foundation | Opus 5.5 | high |
-| Screens and views | Sonnet 5.5 | medium |
-| Ordinary review | Sol | high |
-| Important review: changed or removed arguments or returns of existing functions, APIs other apps consume, substantial behaviour, integrations | Sol | xhigh |
-| High-stakes review: money, authorization and tenancy, migrations and deletion, concurrency, billing webhooks | Sol + Opus 5.5 | xhigh |
-| UI review in the browser, once per batch | Opus 5.5 | high |
-| Research | Sol | medium |
-| Hard debugging | Sol (diagnose) → Opus 5.5 (fix) | xhigh → high |
+| --- | --- | --- |
+| Discovery and spec | Igor's pick: Opus 5.6 or Astra 6.3 | `high` |
+| Spec or plan challenge (blockers only, smallest fix) | The other one: Astra 6.3 when Opus wrote it, Opus 5.6 when Astra wrote it. A small feature that skips Shape has no spec to challenge | `xhigh` |
+| `/build` coordinator | Igor's pick, per thread | `high` |
+| Backend or mixed builder (mostly screens: screens builder) | Opus 5.6 | `medium`; `high` on High-Stakes |
+| Design session, UI foundation | Opus 5.6 | `high` |
+| Screens and views | Sonnet 5.6 | `medium` |
+| **Review, bigger or High-Stakes PR:** once, on the finished PR; on High-Stakes also every re-look and later commit | Opus 5.6 + Astra 6.3, in fresh sessions | `high` |
+| **Review, small PR** (one piece, no new data model, not High-Stakes), and every other re-look or later commit | Opus 5.6 + Gemini 4 Neon, in fresh sessions | `high` |
+| UI browser walk (`e2e mcp`), computer use | Sol 6.2 | `medium` |
+| Research (`.agents/skills/research`) | Gemini 4 Neon; Sol 6.2 `medium` if it is unreachable or its web search fails | `high` |
+| Hard debugging | Astra 6.3 (`/diagnosing-bugs`), then Opus 5.6 to fix | `high` |
+| Repo questions | native read-only helper (Opus 5.6) | `medium` |
 
-Consequence decides the review tier, never size or a "UI" label. A one-line permission change is high-stakes.
+- **Review tiers** (High-Stakes or Standard) and procedure: [review skill](.agents/skills/review/SKILL.md). High-Stakes work gets its own PR.
+- **Delegates:** Sol 6.2 runs only via T3 `delegate_task` (`serviceTier: "default"`) and writes code only when Igor asks. Reviews, challenges and batched checks are read-only, whichever model runs them. Astra 6.3 runs via `delegate_task` (`reasoningEffort`). Gemini 4 Neon runs via `delegate_task` (`antigravity_gemini`, `thought_level: "high"`) for reviews, research and batched checks. Never fan out per item. If Neon is unreachable for a batched check, note it in the PR or Linear issue and continue. Its only writes are word-for-word Linear copying under [issue-tracker.md](docs/agents/issue-tracker.md#access) and the report file a `/research` brief names. Fable 5.2 joins only when Igor names it. Astra 6.3 joins for the roles named in this section and the Linear exceptions, or when Igor names it.
+- **T3 tasks:** each retry gets a new `clientRequestId`. Only `status: completed` + `workState: result_available` is a result. To replace a task, `task_cancel` it and wait for it to stop. Omit `runtimeMode` on `delegate_task`; `approval-required` is not read-only, it waits for Igor's click per command.
+- **Web reads:** `firecrawl-local` MCP (`firecrawl_local` in Codex) for known URLs; refusals can look like 404s. Hosted Firecrawl for search, clicks, logins and refusals.
+- **Blockers:** don't stall: pick the best option, have Astra 6.3 `high` challenge it, record it in Linear, continue. Shared databases, migrations, merges that need his word, manual deploys, spend and irreversible steps stay Igor's.
+- **Skills:** reproduce bugs first with `diagnosing-bugs`. If the Skill tool cannot run a skill, ask Igor to invoke it; under `/factory`, read its `SKILL.md` and follow it.
+
 <!-- app-kit:end -->
 
 ## Agent skills
