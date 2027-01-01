@@ -1,4 +1,4 @@
-// Reads a postgres:// URL strictly, for the build's guard and migrations: only a Neon host (or,
+// Reads a postgres:// URL strictly, for migrations and the tests' server: only a Neon host (or,
 // where allowed, localhost) and nothing else that could choose the server. Neon routes by endpoint
 // id, which a client can also name in `options=endpoint%3D…` or in the password (`endpoint=…;`,
 // `project=…;`), and libpq and node-postgres read a `host` parameter, PGHOSTADDR and PGOPTIONS.
@@ -13,8 +13,8 @@ const tlsModes = ["require", "verify-full"];
 
 export type NeonHost = { endpoint: string; pooled: boolean; suffix: string };
 
-// A bare Neon hostname's parts, such as PRODUCTION_DATABASE_HOST's; null for any other host.
-export function neonHostParts(host: string): NeonHost | null {
+// A bare Neon hostname's parts; null for any other host.
+function neonHostParts(host: string): NeonHost | null {
   const match = neonHost.exec(host);
   return match ? { endpoint: match[1]!, pooled: match[2] !== undefined, suffix: match[3]! } : null;
 }

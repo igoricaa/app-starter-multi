@@ -1,5 +1,5 @@
 import { afterEach, assert, it } from "@effect/vitest";
-import { neonHostParts, readDatabaseUrl } from "./database-host";
+import { readDatabaseUrl } from "./database-host";
 
 const read = (url: string, allowLocal = false) =>
   readDatabaseUrl("DATABASE_URL", url, { allowLocal });
@@ -23,11 +23,6 @@ it("reads the Neon URLs Vercel's integration sets", () => {
     read(`postgres://u:p@ep-main-123-pooler.${suffix}/db?sslmode=require&channel_binding=require`),
     { endpoint: "ep-main-123", pooled: true, suffix },
   );
-  assert.deepStrictEqual(neonHostParts(`ep-main-123-pooler.${suffix}`), {
-    endpoint: "ep-main-123",
-    pooled: true,
-    suffix,
-  });
 });
 
 it("refuses anything else that could choose the server, or skip TLS", () => {

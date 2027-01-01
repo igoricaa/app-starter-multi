@@ -14,7 +14,7 @@ import { authConfig, databaseUrl } from "./config";
 import * as schema from "./schema";
 
 // Created by `bun run seed`. While TEST_OTP_CODE is set they sign in with that code, never get
-// mail, and skip the code limits, so repeated e2e runs on one preview don't throttle themselves.
+// mail, and skip the code limits, so repeated runs on one database don't throttle themselves.
 export const seededAccounts = [{ email: "test@example.test", name: "Test User" }];
 
 type AuthConfig = Effect.Success<typeof authConfig>;
@@ -99,7 +99,7 @@ function makeAuth(db: NodePgDatabase, config: AuthConfig) {
       // bodies is readable by the web's scripts.
       bearer({ requireSignature: true }),
       emailOTP({
-        // Previews copy a database branch, and a hash of a 6-digit code reverses instantly; this is
+        // A database branch copies the codes, and a hash of a 6-digit code reverses instantly; this is
         // keyed by BETTER_AUTH_SECRET, which differs per environment.
         storeOTP: "encrypted",
         // Returning undefined falls back to a random code; expiry and attempt limits apply either way.
