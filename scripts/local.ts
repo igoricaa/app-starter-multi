@@ -19,14 +19,16 @@ import { setTimeout as sleep } from "node:timers/promises";
 import startPostgres, { freePort, templateUrl } from "../apps/api/tests/postgres";
 
 const root = join(import.meta.dirname, "..");
-const copy = join(tmpdir(), `app-local-${randomUUID().slice(0, 8)}`);
+const folder = join(tmpdir(), `app-local-${randomUUID().slice(0, 8)}`);
+const copy = join(folder, "app");
 const serve = process.argv.includes("--serve");
-// Children start from these alone, so a real key in a shell never reaches them.
-const base = Object.fromEntries(
-  ["PATH", "HOME", "TMPDIR", "CI"].flatMap((name) =>
-    process.env[name] ? [[name, process.env[name]]] : [],
-  ),
-);
+// Children start from these alone, so a real key in a shell never reaches them. What they leave in TMPDIR
+// goes with the folder.
+const base: Record<string, string> = { TMPDIR: folder };
+for (const name of ["PATH", "HOME", "CI"]) {
+  const value = process.env[name];
+  if (value) base[name] = value;
+}
 
 const children: ChildProcess[] = [];
 let stopping = false;
@@ -34,6 +36,9 @@ let stopping = false;
 function start(cwd: string, env: Record<string, string>, command: string, ...args: string[]) {
   if (stopping) throw new Error("Stopped.");
   const child = spawn(command, args, { cwd, env, stdio: "inherit" });
+  // A program that can't start has no pid, and never exits.
+  child.on("error", () => {});
+  if (!child.pid) throw new Error(`Could not start ${command} in ${cwd}.`);
   children.push(child);
   return child;
 }
@@ -56,13 +61,14 @@ async function answers(url: string) {
   throw new Error(`${url} didn't answer in a minute.`);
 }
 
-// This folder as it is now, without what Git ignores, its own dotfiles, which no build reads, and .env files:
-// Vite, TanStack Start and Nitro each read those from the folder they build, whatever their environment says.
+// This folder as it is now, without what Git ignores and without .env files: Vite, TanStack Start and
+// Nitro each read those from the folder they build, whatever their environment says.
 function copyApps() {
   const list = ["ls-files", "-z", "--cached", "--others", "--exclude-standard"];
   const files = execFileSync("git", list, { cwd: root, encoding: "utf8" }).split("\0");
   for (const file of files) {
-    if (!file || /^\.|\/\.env/.test(file) || !existsSync(join(root, file))) continue;
+    if (!file || basename(file).startsWith(".env") || !existsSync(join(root, file))) continue;
+    mkdirSync(dirname(join(copy, file)), { recursive: true }); // Bun on Linux doesn't, for a link
     cpSync(join(root, file), join(copy, file));
     if (basename(file) === "package.json") linkPackages(join(dirname(file), "node_modules"));
   }
@@ -90,7 +96,7 @@ async function stop(code: number): Promise<never> {
     await (
       await postgres?.catch(() => undefined)
     )?.();
-    rmSync(copy, { recursive: true, force: true });
+    rmSync(folder, { recursive: true, force: true, maxRetries: 5 });
     if (serve) rmSync(join(root, ".env.e2e"), { force: true });
     process.exit(code);
   }
