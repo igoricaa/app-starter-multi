@@ -1,11 +1,11 @@
-import { expect, test } from "./fixtures";
+import { expect, test } from "@playwright/test";
 
 const code = process.env.TEST_OTP_CODE;
 
 test("the seeded account signs in, keeps its session on reload, and signs out", async ({
   page,
 }) => {
-  if (!code) throw new Error("Set TEST_OTP_CODE to the code configured on the deployment.");
+  if (!code) throw new Error("Set TEST_OTP_CODE to the code the API was started with.");
 
   await page.goto("/account");
   await expect(page).toHaveURL(/\/sign-in$/);

@@ -8,10 +8,11 @@ New apps are created from this template by `/app-setup`, the user-level skill in
 
 - `packages/contracts`: the API's contract, which every client imports.
 - `apps/api`: the backend, its own Vercel project. The account endpoints are the reference slice, with tests on real PostgreSQL, over HTTP too.
-- `apps/web`: the web app, another Vercel project. It reaches the API through its own `/api/*` proxy, and each preview talks to the API preview of its branch.
+- `apps/web`: the web app, another Vercel project. It reaches the API through its own `/api/*` proxy.
 - Sign-in with email codes, a seeded test account, and one Playwright test of the flow through the web app.
-- CI: `verify` on every PR and on `main`; `e2e` against each web preview, once its API preview reports the same commit (a commit a newer push superseded is skipped); `cleanup` deletes a closed PR's Neon branch.
-- Production: a push with only docs changes since the last production deployment skips both production builds (each app's `vercel.json`).
+- CI: `verify` on every PR and on `main`; `e2e` on every PR, on a local copy of both apps (`bun run e2e`). Drafts run neither. It needs no secrets; the repository variable `CI_RUNNER` picks another runner than GitHub's own.
+- `bun run walk:local`: the same local copy, kept running, to look at a change in a browser.
+- Production: only `main` builds on Vercel, with no previews, and a merge that changes nothing an app is built from skips that app (`scripts/vercel-skip.sh`).
 - The kit's agent files: `AGENTS.md`, the skills in `.agents/skills/` and `docs/agents/`.
 
 ## Links

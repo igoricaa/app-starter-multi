@@ -1,16 +1,14 @@
 import { relatedProjects } from "@vercel/related-projects";
 
-// The API this deployment talks to: the API preview of the same Git branch, production's API, or
-// API_URL locally. Vercel fills VERCEL_RELATED_PROJECTS from `relatedProjects` in vercel.json.
+// The API this deployment talks to: production's, or API_URL locally. Vercel fills
+// VERCEL_RELATED_PROJECTS from `relatedProjects` in vercel.json.
 export function apiOrigin() {
-  const env = process.env.VERCEL_ENV;
-  if (env !== "preview" && env !== "production") {
+  if (process.env.VERCEL_ENV !== "production") {
     if (!process.env.API_URL) throw new Error("Set API_URL.");
     return process.env.API_URL;
   }
-  const [api] = relatedProjects();
-  const host = env === "preview" ? api?.preview.branch : api?.production.alias;
-  if (!host) throw new Error(`VERCEL_RELATED_PROJECTS has no ${env} host for the API.`);
+  const host = relatedProjects()[0]?.production.alias;
+  if (!host) throw new Error("VERCEL_RELATED_PROJECTS has no production host for the API.");
   return `https://${host}`;
 }
 
@@ -20,19 +18,11 @@ export function upstreamHeaders(incoming: Headers): Record<string, string> {
   const secret = process.env.API_PROXY_SECRET;
   if (!secret) throw new Error("Set API_PROXY_SECRET.");
   const ip = incoming.get("x-forwarded-for")?.split(",")[0]?.trim();
-  return { "x-proxy-secret": secret, ...(ip && { "x-client-ip": ip }), ...previewBypass() };
+  return { "x-proxy-secret": secret, ...(ip && { "x-client-ip": ip }) };
 }
 
-// API previews sit behind Vercel's Deployment Protection; production's API is public, for mobile.
-function previewBypass(): Record<string, string> {
-  if (process.env.VERCEL_ENV !== "preview") return {};
-  const bypass = process.env.API_BYPASS_SECRET;
-  if (!bypass) throw new Error("Set API_BYPASS_SECRET, the API project's protection bypass.");
-  return { "x-vercel-protection-bypass": bypass };
-}
-
-// Vercel's Deployment Protection controls. Only this server's bypass reaches an API preview: a
-// client's would get the API preview's bypass cookie and a redirect to an API path.
+// Vercel's Deployment Protection controls, which are for this server's own host: forwarded, a client's
+// would act on the API's.
 const protectionControls = ["x-vercel-protection-bypass", "x-vercel-set-bypass-cookie"];
 
 // The API's URL and headers for a browser's /api/* request, or undefined for any other path. The

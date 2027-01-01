@@ -8,10 +8,12 @@
   "type": "module",
   "scripts": {
     "dev": "bun run --filter '@app/api' --filter '@app/web' dev",
-    "check": "oxfmt --check && bunx --bun oxlint --type-aware && knip && bun run typecheck && bun run --filter '*' test",
+    "check": "oxfmt --check && bunx --bun oxlint --type-aware && knip && bun run check:vercel && bun run typecheck && bun run --filter '*' test",
     "typecheck": "tsc --noEmit && bun run --filter '*' typecheck",
     "fmt": "oxfmt",
-    "e2e": "playwright test",
+    "check:vercel": "bun scripts/check-vercel.ts && bun test ./scripts/vercel.test.ts",
+    "e2e": "bun --no-env-file scripts/local.ts",
+    "walk:local": "bun --no-env-file scripts/local.ts --serve",
     "setup": "bun scripts/setup.ts"
   },
   "devDependencies": {

@@ -1,4 +1,4 @@
-// Reads a postgres:// URL strictly, for the build's guard and migrations: only a Neon host (or,
+// Reads a postgres:// URL strictly, for migrations and the tests' server: only a Neon host (or,
 // where allowed, localhost) and nothing else that could choose the server. Neon routes by endpoint
 // id, which a client can also name in `options=endpoint%3D…` or in the password (`endpoint=…;`,
 // `project=…;`), and libpq and node-postgres read a `host` parameter, PGHOSTADDR and PGOPTIONS.
@@ -6,26 +6,18 @@
 // This guards against misconfiguration, not against someone who can already set Vercel env vars.
 import { parse } from "pg-connection-string";
 
-// Neon's hosts: ep-<id>[-pooler].<suffix>, the suffix being the region's labels and neon.tech.
-const neonHost = /^(ep-[a-z0-9-]+?)(-pooler)?\.((?:[a-z0-9-]+\.)+neon\.tech)$/;
+// Neon's hosts: ep-<id>[-pooler].<the region's labels>.neon.tech.
+const neonHost = /^ep-[a-z0-9-]+?(-pooler)?\.(?:[a-z0-9-]+\.)+neon\.tech$/;
 const localHosts = ["localhost", "127.0.0.1"];
 const tlsModes = ["require", "verify-full"];
 
-export type NeonHost = { endpoint: string; pooled: boolean; suffix: string };
-
-// A bare Neon hostname's parts, such as PRODUCTION_DATABASE_HOST's; null for any other host.
-export function neonHostParts(host: string): NeonHost | null {
-  const match = neonHost.exec(host);
-  return match ? { endpoint: match[1]!, pooled: match[2] !== undefined, suffix: match[3]! } : null;
-}
-
-// The URL's Neon host, or null for localhost where `allowLocal`. Throws, without echoing the URL
-// (`name` says which), when anything but the hostname could route it.
+// Whether the URL's Neon host is the pooler, or null for localhost where `allowLocal`. Throws,
+// without echoing the URL (`name` says which), when anything but the hostname could route it.
 export function readDatabaseUrl(
   name: string,
   url: string,
   { allowLocal = false } = {},
-): NeonHost | null {
+): { pooled: boolean } | null {
   // node-postgres reads PGOPTIONS for every connection; PGHOSTADDR overrides libpq's host. PGHOST
   // and PGPASSWORD, which Vercel's Neon integration sets, are read only when the URL lacks its
   // own host or password, and a Neon URL here has both.
@@ -64,7 +56,7 @@ export function readDatabaseUrl(
     }
     return null;
   }
-  const neon = neonHostParts(parsed.hostname);
+  const neon = neonHost.exec(parsed.hostname);
   if (!neon || parsed.port) {
     throw new Error(`${name}'s host isn't a Neon host${allowLocal ? " or localhost" : ""}.`);
   }
@@ -72,5 +64,5 @@ export function readDatabaseUrl(
   if (!tlsModes.includes(parsed.searchParams.get("sslmode") ?? "")) {
     throw new Error(`${name} must set sslmode to require or verify-full.`);
   }
-  return neon;
+  return { pooled: neon[1] !== undefined };
 }

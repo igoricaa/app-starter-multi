@@ -12,7 +12,7 @@ The API is a Nitro app whose only code is its server entry, `apps/api/server.ts`
 
 - **Browser:** `/api/*` on the web's own origin (`apps/web/src/routes/api/$.ts`) forwards to the API's `/*`. The session cookie is set and sent for the web's origin only, so it is first-party. The proxy refuses cross-site browser requests, and its `proxyTarget` (`apps/web/src/server/upstream.ts`):
   - puts the path under the API's fixed origin, and answers 404 to a raw path that doesn't start with `/api/` (`/%61pi/…` reaches the route too);
-  - drops a client's `x-client-ip` and Vercel protection controls (`x-vercel-protection-bypass`, `x-vercel-set-bypass-cookie`, in headers or the query), so only the server's bypass reaches an API preview;
+  - drops a client's `x-client-ip` and Vercel protection controls (`x-vercel-protection-bypass`, `x-vercel-set-bypass-cookie`, in headers or the query), which are for the web's own host, not the API's;
   - drops the response's `set-auth-token` header, so browser scripts never see the signed token.
 - **SSR:** loaders call the API directly (`apps/web/src/lib/api.ts`), forwarding the visitor's cookie.
 
@@ -27,12 +27,5 @@ Both send `x-client-ip` with `API_PROXY_SECRET`, a secret the two projects share
 ## Pairing
 
 - **Locally,** the web reads `API_URL` (`http://localhost:3001`).
-- **On Vercel,** `relatedProjects` in `apps/web/vercel.json` names the API project, and Vercel fills `VERCEL_RELATED_PROJECTS`, at build and at run time. A web preview talks to the API's branch URL for the same Git branch; production talks to the API's production domain. A missing entry is an error, never a fallback to production.
-- The API project must deploy every push: with "skip unaffected projects" on, a web-only change would have no API preview on its branch.
-- API previews stay behind Vercel's Deployment Protection (setup sets Standard Protection on both projects: previews protected, production domains public): they hold seeded accounts with a known code. The web's server (the proxy and SSR) sends the API project's protection bypass, `API_BYPASS_SECRET` in the web's Preview env; a mobile build against a preview sends it too. Production's API is public, for mobile apps.
-- CI's e2e runs on the web preview's `deployment_status`, after `<web preview>/api/health` (through the proxy, so through the pairing) reports the same commit.
-- Only the web project creates GitHub deployments. The API's would start a second, skipped `e2e` run for the same commit, and a PR shows the latest run's result. Vercel names the environment `Preview – <project>`; the workflow also checks that it ends in `-web`, so the projects are named `<app>-web` and `<app>-api`.
-
-## The preview database guard
-
-`apps/api/scripts/guard.ts` refuses a preview build unless both database URLs are plain Neon URLs, over TLS, for another endpoint on production's host suffix (`database-host.ts`). It guards against misconfiguration, not against someone who can already set Vercel env vars.
+- **On Vercel,** `relatedProjects` in `apps/web/vercel.json` names the API project, and Vercel fills `VERCEL_RELATED_PROJECTS`, at build and at run time. The web talks to the API's production domain. A missing entry is an error, never a fallback. Production's API is public, for mobile apps.
+- Only production deploys: pull requests get no preview, and both builds refuse one. The web and the API deploy separately from the same merge, so either may briefly be the older one.

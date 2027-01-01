@@ -16,7 +16,7 @@ Treat this file as good defaults, not hard rules. If a rule fights the task in f
    - Never run a migration or a script against production's database, `vercel --prod`, or `vercel env pull` for production.
    - Production changes only by merging to `main`; Vercel's builds migrate and deploy it (`apps/api/scripts/vercel-build.sh`, `apps/web/scripts/vercel-build.sh`).
    - Never read, print or copy a production URL or key.
-2. **Printing secrets.** Never echo, log or commit one. Generate a secret and pipe it straight in: `openssl rand -base64 32 | vercel env add BETTER_AUTH_SECRET preview --cwd apps/api`, from the main checkout (setup linked both app folders).
+2. **Printing secrets.** Never echo, log or commit one. Generate a secret and pipe it straight in: `openssl rand -base64 32 | vercel env add <NAME> production --cwd apps/api`, from the main checkout (setup linked both app folders).
 3. **Breaking clients you don't deploy.** Users keep the old web app open after a deploy, and mobile apps stay on old versions for months. So a contract in `packages/contracts` changes only additively: new endpoints, new optional fields. Removals and renames need a new endpoint, and the old one stays until no client calls it. A new literal, union member or tag in a response breaks old mobile clients' decode; add a field or a new endpoint instead.
 4. **Narrowing data in one step.** It takes three PRs: widen the schema, backfill, then narrow, and only after the backfill has completed. Igor takes a backup first.
 5. **Editing an applied migration.** Change `apps/api/src/schema.ts`, run `bun run --cwd apps/api db:generate`, and commit the new folder in `apps/api/drizzle/`.
@@ -33,22 +33,20 @@ The most common defect is a change that works on the path you tested and is miss
 - **Reverse states:** a way in needs a way out and a way to see it.
 - **Loading, empty and error states,** at 1440 and 390.
 - **Email:** any message the change sends or should send.
-- **Seed data:** a new kind of record needs seed rows, so previews show it.
+- **Seed data:** a new kind of record needs seed rows, so the local copy shows it.
 - **Docs:** whether the change makes existing guidance wrong.
 
 ## Dev servers
 
 - `bun run setup` installs dependencies and checks out Effect's source in `.repos/effect`. New worktrees run it from `t3.json`, and get both `.env.local` files and `.repos` linked from the main checkout.
 - `bun run dev` runs the API on port 3001 (`nitro dev`) and the web app on 3000 (Vite), against the Neon `dev` branch in `apps/api/.env.local`. A busy port fails instead of moving.
-- Only Igor runs `bun run dev`, locally. Agents never run dev servers: `/build`'s browser walk runs on the PR's preview.
+- Only Igor runs `bun run dev`. Agents run `bun run walk:local`: both apps, built, on free ports, with a throwaway PostgreSQL, the seeded accounts and new secrets. No value from an `.env.local` or the shell reaches it, so it can't touch a shared database. Ctrl-C, or SIGINT to its PID, stops all of it.
 - Stop what you started, by the PIDs you captured: the API's and the web's servers, not only `bun run dev`, which leaves them running when it is killed. Never kill by name or pattern.
 
 ## Test data
 
 - `bun run --cwd apps/api seed` creates the seeded accounts (see `apps/api/src/auth.ts`). It refuses wherever `TEST_OTP_CODE` is unset, which includes production.
-- Sign in as a seeded account with the code in `TEST_OTP_CODE`. It works only in dev and previews, and only for seeded addresses. Previews use dev's code: setup copied it to the API project's preview environment and to the e2e's GitHub secret.
-- Use the code without printing it: `TEST_OTP_CODE="$(grep ^TEST_OTP_CODE= apps/api/.env.local | cut -d= -f2-)" bunx playwright test`.
-- Each branch's API previews share one Neon database branch, migrated and seeded on every deploy. Previews send no mail.
+- Sign in as a seeded account with the code in `TEST_OTP_CODE`. It works only where that is set, never in production, and only for seeded addresses. `walk:local` and `bun run e2e` make a new code for each run and send no mail.
 
 ## Verifying
 
@@ -56,8 +54,9 @@ The most common defect is a change that works on the path you tested and is miss
 - **Tests need PostgreSQL 18** (`brew install postgresql@18`). They start a throwaway cluster, and each test layer gets a fresh copy of the migrated database.
 - **Backend changes** ship with focused tests at the service boundary: who may call it, whose data it touches, and the error codes. Copy `apps/api/src/AccountService.test.ts`. A new endpoint or auth path also gets a case in `apps/api/src/http.test.ts`.
 - **Test meaningful behaviour.** No static-render tests, no tests that mirror the implementation, no snapshots.
-- **End-to-end:** one Playwright test (sign-in, through the web app). Add one only for a flow whose breaking would really hurt.
-- **Browsers:** the browser walk runs on the preview through `e2e mcp` (see `/build` and `.agents/skills/e2e`); otherwise only when Igor asks. `bash scripts/e2e-env.sh <url>` writes the ignored `.env.e2e` it reads. Each session opens with `tests/open.e2e.ts`, which gets past Vercel protection; the walk types the code as the `sign-in-code` secret. Sign-ins as the seeded account must not overlap, so sessions sign in one at a time.
+- **End-to-end:** one Playwright test (sign-in, through the web app). `bun run e2e` starts its own local copy of both apps for it; CI does the same. Add one only for a flow whose breaking would really hurt.
+- **Browsers:** the browser walk runs on `bun run walk:local` through `e2e mcp` (see `/build` and `.agents/skills/e2e`); otherwise only when Igor asks. It writes the ignored `.env.e2e` that the sessions read. Each session opens with `tests/open.e2e.ts`; the walk types the code as the `sign-in-code` secret. Sign-ins as the seeded account must not overlap, so sessions sign in one at a time.
+- **A migration that moves existing data** gets a test with rows in the old shape: the other tests migrate an empty database, and nothing else tries it before production. Production migrates before it builds, so the code that is live must work with the result.
 
 ## Pull requests
 
@@ -100,10 +99,9 @@ Read `docs/internals/api.md` for the contracts, the proxy, auth and pairing.
   - The browser reaches it through the web app's `/api/*` proxy, so its session cookie is first-party; mobile clients call the API directly with a bearer token.
   - The web's root route reads the session on the server, so signed-in pages render with data; `_authed` redirects signed-out visitors on the server.
 - **Database:** Neon, through Vercel's Neon integration on the API project. The API uses the pooled `DATABASE_URL`; migrations need the direct `DATABASE_URL_UNPOOLED`.
-- **Deploys:** each push builds both projects.
-  - The API's build (`apps/api/scripts/vercel-build.sh`) refuses a production build from any branch but `main`, `TEST_OTP_CODE` in production, `RESEND_API_KEY` on a preview, and a preview whose database isn't plainly another Neon endpoint than production's (`apps/api/scripts/database-host.ts`). It migrates under an advisory lock, so concurrent deploys apply migrations one at a time; previews are then seeded; then it builds.
-  - The web's build refuses production from any branch but `main`.
-  - An API preview gets its branch's own Neon database branch, copied from `dev` (the Neon project's default branch, so previews hold no production data) and deleted when its PR closes (`.github/workflows/cleanup.yml`). Production uses `main`. A web preview talks to the API preview of the same branch.
+- **Deploys:** only `main` builds on Vercel (`git.deploymentEnabled`); pull requests get no preview. A merge that changes nothing an app is built from skips that app (`scripts/vercel-skip.sh`); a redeploy of the same commit always builds. `bun run check:vercel` checks both settings.
+  - Both builds refuse everything but production from `main`. The API's (`apps/api/scripts/vercel-build.sh`) also refuses `TEST_OTP_CODE`, then migrates under an advisory lock, so concurrent deploys apply migrations one at a time, and only over a plain direct Neon URL (`apps/api/scripts/database-host.ts`); then it builds.
+  - Production uses Neon's `main` branch. `dev` is the project's default branch, so a database branch made by hand holds no production data.
 
 ## Where code lives
 
@@ -117,7 +115,7 @@ Read `docs/internals/api.md` for the contracts, the proxy, auth and pairing.
 - `apps/web/src/routes/`: pages (file routes); `_authed/` needs a session; `api/$.ts` is the proxy.
 - `apps/web/src/components/ui/`: shadcn components (Base UI). They own their look.
 - `apps/web/src/lib/`: the API client, the auth client and the browser side of errors. `apps/web/src/server/upstream.ts` finds the paired API and builds the proxy's requests to it.
-- `scripts/setup.ts`; `tests/e2e/` holds the one Playwright test.
+- `scripts/setup.ts`; `scripts/local.ts` is the local copy behind `walk:local` and `e2e`; `tests/e2e/` holds the one Playwright test.
 
 ## Taste
 
