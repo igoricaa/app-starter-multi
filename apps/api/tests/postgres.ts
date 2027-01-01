@@ -94,9 +94,10 @@ export default async function setup() {
   try {
     await admin(`drop database if exists ${template}`);
     await admin(`create database ${template}`);
-    execFileSync("bun", [fileURLToPath(new URL("../scripts/migrate.ts", import.meta.url))], {
+    const migrate = fileURLToPath(new URL("../scripts/migrate.ts", import.meta.url));
+    execFileSync("bun", ["--no-env-file", migrate], {
       stdio: "inherit",
-      env: { ...process.env, DATABASE_URL_UNPOOLED: serverUrl(template) },
+      env: { PATH: process.env.PATH, DATABASE_URL_UNPOOLED: serverUrl(template) },
     });
   } catch (error) {
     await stop();

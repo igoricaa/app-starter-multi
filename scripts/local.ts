@@ -56,13 +56,13 @@ async function answers(url: string) {
   throw new Error(`${url} didn't answer in a minute.`);
 }
 
-// This folder as it is now, without what Git ignores and without .env files: Vite, TanStack Start and
-// Nitro each read those from the folder they build, whatever their environment says.
+// This folder as it is now, without what Git ignores, its own dotfiles, which no build reads, and .env files:
+// Vite, TanStack Start and Nitro each read those from the folder they build, whatever their environment says.
 function copyApps() {
   const list = ["ls-files", "-z", "--cached", "--others", "--exclude-standard"];
   const files = execFileSync("git", list, { cwd: root, encoding: "utf8" }).split("\0");
   for (const file of files) {
-    if (!file || basename(file).startsWith(".env") || !existsSync(join(root, file))) continue;
+    if (!file || /^\.|\/\.env/.test(file) || !existsSync(join(root, file))) continue;
     cpSync(join(root, file), join(copy, file));
     if (basename(file) === "package.json") linkPackages(join(dirname(file), "node_modules"));
   }

@@ -1,4 +1,5 @@
 import { afterEach, assert, it } from "@effect/vitest";
+import startPostgres from "../tests/postgres";
 import { readDatabaseUrl } from "./database-host";
 
 const read = (url: string, allowLocal = false) =>
@@ -60,4 +61,24 @@ it("allows localhost only where asked, for dev and tests", () => {
   assert.throws(() => read("postgresql://postgres@db.example.test/app", true));
   process.env.PGPASSWORD = "endpoint=ep-main-123;p";
   assert.throws(() => read("postgresql://postgres@127.0.0.1:5432/app", true), /PGPASSWORD/);
+});
+
+it("the tests refuse a server that is not on this machine, because they drop a database on it", async () => {
+  const own = process.env.TEST_DATABASE_URL;
+  try {
+    for (const url of [
+      `postgresql://u:p@${neon}/db?sslmode=require`,
+      "postgresql://u:p@db.example.test/db",
+      "postgresql://postgres@localhost/db?host=db.example.test",
+    ]) {
+      process.env.TEST_DATABASE_URL = url;
+      const refusal = await startPostgres().then(
+        () => "",
+        (error: Error) => error.message,
+      );
+      assert.match(refusal, /^TEST_DATABASE_URL/, url);
+    }
+  } finally {
+    process.env.TEST_DATABASE_URL = own;
+  }
 });
