@@ -39,8 +39,14 @@ void test("a production build is skipped only when nothing its app is built from
   const first = commit("apps/api/a.ts", "apps/web/a.ts", "packages/contracts/a.ts");
   assert.deepEqual([api(first), web(first)], [false, false], "a redeploy of the same commit");
 
-  const docs = commit("docs/a.txt", "README.md", "apps/web/notes.md", ".github/a.yml");
-  assert.deepEqual([api(first), web(first)], [true, true], "docs only");
+  const docs = commit(
+    "docs/a.txt",
+    "README.md",
+    "apps/web/notes.md",
+    ".github/a.yml",
+    "apps/api/a.test.ts",
+  );
+  assert.deepEqual([api(first), web(first)], [true, true], "docs and tests only");
   assert.equal(api(first, "preview"), false, "not production");
 
   const webOnly = commit("apps/web/a.ts");

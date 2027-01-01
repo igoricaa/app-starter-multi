@@ -9,6 +9,6 @@ set -u
 previous=$(git rev-parse -q --verify "$VERCEL_GIT_PREVIOUS_SHA^{commit}") || exit 1
 [ "$previous" != "$(git rev-parse HEAD)" ] || exit 1
 
-paths=(":/" ":/!*.md")
+paths=(":/" ":/!*.md" ":/!*.test.ts")
 for folder in docs tests .agents .claude .github "$@"; do paths+=(":/!$folder"); done
 git diff --quiet "$previous" HEAD -- "${paths[@]}"
