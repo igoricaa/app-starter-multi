@@ -67,7 +67,9 @@ function copyApps() {
   const list = ["ls-files", "-z", "--cached", "--others", "--exclude-standard"];
   const files = execFileSync("git", list, { cwd: root, encoding: "utf8" }).split("\0");
   for (const file of files) {
-    if (!file || basename(file).startsWith(".env") || !existsSync(join(root, file))) continue;
+    // Git lists another worktree inside this folder as `name/`.
+    if (!file || file.endsWith("/") || basename(file).startsWith(".env")) continue;
+    if (!existsSync(join(root, file))) continue;
     mkdirSync(dirname(join(copy, file)), { recursive: true }); // Bun on Linux doesn't, for a link
     cpSync(join(root, file), join(copy, file));
     if (basename(file) === "package.json") linkPackages(join(dirname(file), "node_modules"));

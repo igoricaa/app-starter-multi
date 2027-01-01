@@ -16,13 +16,11 @@ afterEach(() => {
 
 it("reads the Neon URLs Vercel's integration sets", () => {
   assert.deepStrictEqual(read(`postgresql://u:p@${neon}/db?sslmode=require`), {
-    endpoint: "ep-main-123",
     pooled: false,
-    suffix,
   });
   assert.deepStrictEqual(
     read(`postgres://u:p@ep-main-123-pooler.${suffix}/db?sslmode=require&channel_binding=require`),
-    { endpoint: "ep-main-123", pooled: true, suffix },
+    { pooled: true },
   );
 });
 
